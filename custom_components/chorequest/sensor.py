@@ -18,8 +18,8 @@ def _tasks_left(m: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _chores_left(m: dict[str, Any]) -> list[dict[str, Any]]:
-    # up-for-grabs chores nobody has grabbed yet are optional, so they don't count
-    return [c for c in m.get("chores", []) if c["state"] in ("todo", "rejected") and c.get("mine", True)]
+    # up-for-grabs chores nobody has grabbed yet are optional, and chores still waiting for a parent to mark them ready can't be done yet, so neither counts
+    return [c for c in m.get("chores", []) if c["state"] in ("todo", "rejected") and c.get("mine", True) and not c.get("waiting")]
 
 
 @dataclass(frozen=True, kw_only=True)
