@@ -12,6 +12,15 @@ For each person in your family:
 
 Home Assistant checks for changes every minute. Changes you make in Home Assistant reach ChoreQuest straight away and show in its activity feed as "via Home Assistant".
 
+## Screen time rewards (optional)
+If you keep a screen time balance in a number helper (`input_number`), a ChoreQuest reward can top it up.
+
+1. In Home Assistant open **Settings → Devices & services → ChoreQuest → Configure** and pick the helper for each child.
+2. On ChoreQuest, edit the reward (for example "30 extra minutes of screen time") and enter 30 under **Home Assistant minutes**.
+3. When you mark that reward as given, the minutes are added within about a minute.
+
+Each reward is added once. The total stops at the helper's maximum. Rewards given before a helper is picked are not added.
+
 ## Requirements
 - A ChoreQuest family, where you are a parent or adult in the family.
 - Home Assistant 2026.2 or newer.

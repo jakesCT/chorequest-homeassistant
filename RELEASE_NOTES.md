@@ -1,1 +1,3 @@
-- Chores left no longer counts a chore that is still waiting for a parent to tap It's ready
+- Optional: a ChoreQuest reward can now add minutes to a number helper (input_number) when a parent marks it as given, for example 30 minutes of screen time
+- To set it up, open the ChoreQuest integration, choose Configure and pick a helper for each person
+- Needs ChoreQuest 1.33.0 or newer

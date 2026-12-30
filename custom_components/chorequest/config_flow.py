@@ -6,18 +6,25 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.const import CONF_URL
+from homeassistant.core import callback
+from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import CannotConnect, ChoreQuestApi, ChoreQuestError, InvalidAuth
-from .const import CONF_KEY, DEFAULT_URL, DOMAIN
+from .const import CONF_KEY, CONF_POOLS, DEFAULT_URL, DOMAIN
 
 
 class ChoreQuestConfigFlow(ConfigFlow, domain=DOMAIN):
     """Ask for the site address and key, check them, and store them."""
 
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> ChoreQuestOptionsFlow:
+        return ChoreQuestOptionsFlow()
 
     async def _check(self, url: str, key: str) -> tuple[dict[str, Any] | None, str | None]:
         api = ChoreQuestApi(async_get_clientsession(self.hass), url, key)
@@ -63,3 +70,24 @@ class ChoreQuestConfigFlow(ConfigFlow, domain=DOMAIN):
             else:
                 return self.async_update_reload_and_abort(entry, data_updates={CONF_KEY: key})
         return self.async_show_form(step_id="reauth_confirm", data_schema=vol.Schema({vol.Required(CONF_KEY): str}), errors=errors)
+
+
+class ChoreQuestOptionsFlow(OptionsFlowWithReload):
+    """Optionally pick a minutes timer (input_number) for each person."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        coordinator = getattr(self.config_entry, "runtime_data", None)
+        if coordinator is None or not coordinator.data:
+            return self.async_abort(reason="not_loaded")
+        # one field per person, labelled with their name
+        fields: dict[str, str] = {}
+        for m in coordinator.data["members"]:
+            label = m["name"] if m["name"] not in fields else f"{m['name']} ({m['uid'][:4]})"
+            fields[label] = m["uid"]
+        if user_input is not None:
+            pools = {uid: user_input[label] for label, uid in fields.items() if user_input.get(label)}
+            return self.async_create_entry(data={CONF_POOLS: pools})
+        saved = self.config_entry.options.get(CONF_POOLS, {})
+        pick = selector.EntitySelector(selector.EntitySelectorConfig(domain="input_number"))
+        schema = {vol.Optional(label, description={"suggested_value": saved.get(uid)}): pick for label, uid in fields.items()}
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(schema))
